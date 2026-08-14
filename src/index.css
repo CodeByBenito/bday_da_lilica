@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Inter', sans-serif;
+  }
+  
+  body {
+    background-color: #FFFDF9;
+    color: #2C1D1A;
+    background-image: 
+      radial-gradient(#F4CBDC 0.75px, transparent 0.75px), 
+      radial-gradient(#EBDCCB 0.75px, #FFFDF9 0.75px);
+    background-size: 30px 30px;
+    background-position: 0 0, 15px 15px;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #FAF7F2;
+}
+::-webkit-scrollbar-thumb {
+  background: #F4CBDC;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C97A94;
+}
+
+/* Glassmorphism & Card Styles */
+.glass-card {
+  background: rgba(255, 253, 249, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(247, 221, 231, 0.6);
+}
+
+.polaroid-frame {
+  background: #FFFFFF;
+  box-shadow: 0 15px 35px rgba(92, 69, 64, 0.1), 0 5px 15px rgba(244, 203, 220, 0.3);
+  border: 1px solid rgba(235, 220, 203, 0.5);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.polaroid-frame:hover {
+  transform: translateY(-4px) rotate(-1deg);
+  box-shadow: 0 20px 40px rgba(92, 69, 64, 0.15), 0 8px 20px rgba(244, 203, 220, 0.5);
+}
+
+/* Handwritten Script Effect */
+.font-script {
+  font-family: 'Great Vibes', 'Dancing Script', cursive;
+}
+
+/* Custom Shimmer Button */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    60deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 70%
+  );
+  transform: rotate(30deg);
+  animation: shimmerEffect 4s infinite;
+}
+
+@keyframes shimmerEffect {
+  0% { transform: translateX(-100%) rotate(30deg); }
+  20%, 100% { transform: translateX(100%) rotate(30deg); }
+}
