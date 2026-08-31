@@ -63,7 +63,7 @@ export const CountdownTimer: React.FC = () => {
           Contagem regressiva para a festa ✨
         </h2>
         <p className="text-[10px] uppercase tracking-widest text-liz-accent-brown/70 font-semibold mb-6">
-          06 de setembro às 19h
+          {PARTY_CONFIG.fullDateText} às {PARTY_CONFIG.timeText}
         </p>
 
         {/* Countdown Grid */}

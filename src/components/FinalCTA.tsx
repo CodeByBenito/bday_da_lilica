@@ -30,7 +30,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onScrollToRSVP }) => {
         </h2>
 
         <p className="font-medium text-sm sm:text-base text-liz-pink-700 mb-8">
-          {PARTY_CONFIG.timeText} • {PARTY_CONFIG.location.complement}
+          {PARTY_CONFIG.timeText} • {PARTY_CONFIG.location.name}
         </p>
 
         {/* Scroll Back to RSVP Button - Minimalist */}

@@ -70,18 +70,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
 
   const totalConfirmedYes = rsvps.filter(r => r.attending === 'yes');
   const totalConfirmedNo = rsvps.filter(r => r.attending === 'no');
-  const totalGuestCount = totalConfirmedYes.reduce((sum, r) => sum + (r.guestCount || 1), 0);
 
   // Copy list formatted for WhatsApp
   const handleCopyFormattedList = () => {
     if (rsvps.length === 0) return;
 
     let text = `📋 *LISTA DE CONFIRMAÇÕES DE PRESENÇA - ANIVERSÁRIO DA LIZ*\n`;
-    text += `TOTAL CONFIRMADOS: ${totalConfirmedYes.length} formulários (${totalGuestCount} pessoas totais)\n\n`;
+    text += `TOTAL CONFIRMADOS: ${totalConfirmedYes.length} pessoa(s)\n\n`;
 
     text += `✅ *PRESENÇA CONFIRMADA (${totalConfirmedYes.length}):*\n`;
     totalConfirmedYes.forEach((r, idx) => {
-      text += `${idx + 1}. ${r.fullName} - ${r.guestCount || 1} pessoa(s)${r.notes ? ` (Obs: ${r.notes})` : ''}\n`;
+      text += `${idx + 1}. ${r.fullName}${r.notes ? ` (Obs: ${r.notes})` : ''}\n`;
     });
 
     if (totalConfirmedNo.length > 0) {
@@ -99,9 +98,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
   // Export CSV
   const handleExportCSV = () => {
     if (rsvps.length === 0) return;
-    const headers = "Nome,Comparecer,Acompanhantes,Observacoes,DataConfirmacao\n";
+    const headers = "Nome,Comparecer,Observacoes,DataConfirmacao\n";
     const rows = rsvps.map(r => 
-      `"${r.fullName}","${r.attending === 'yes' ? 'Sim' : 'Nao'}","${r.guestCount || 1}","${(r.notes || '').replace(/"/g, '""')}","${r.submittedAt || ''}"`
+      `"${r.fullName}","${r.attending === 'yes' ? 'Sim' : 'Nao'}","${(r.notes || '').replace(/"/g, '""')}","${r.submittedAt || ''}"`
     ).join("\n");
 
     const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
@@ -203,7 +202,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
                 <div className="p-4 rounded-2xl bg-liz-pink-50 border border-liz-pink-200 text-center shadow-sm">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-liz-pink-700">Confirmados</span>
                   <p className="font-serif text-2xl font-bold text-liz-pink-600 mt-1">{totalConfirmedYes.length}</p>
-                  <p className="text-[10px] text-liz-pink-700/80 font-medium mt-0.5">({totalGuestCount} pessoas totais)</p>
+                  <p className="text-[10px] text-liz-pink-700/80 font-medium mt-0.5">(Convites individuais)</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-liz-beige-50 border border-liz-beige-300 text-center shadow-sm">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-liz-accent-brown">Ausências</span>
@@ -298,7 +297,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
                             <span className="font-semibold text-sm text-liz-accent-dark">{r.fullName}</span>
                             {r.attending === 'yes' ? (
                               <span className="px-2.5 py-0.5 rounded-full bg-liz-pink-100 text-liz-pink-700 text-[10px] font-bold">
-                                Confirmado ({r.guestCount || 1} p)
+                                Confirmado
                               </span>
                             ) : (
                               <span className="px-2.5 py-0.5 rounded-full bg-liz-beige-100 text-liz-accent-brown text-[10px] font-bold">
@@ -338,3 +337,5 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
     </AnimatePresence>
   );
 };
+
+

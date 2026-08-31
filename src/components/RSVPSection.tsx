@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { Heart, CheckCircle2, XCircle, Send, Users, MessageSquare, User } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, MessageSquare, User, Sparkles } from 'lucide-react';
 
 interface RSVPSectionProps {
   id?: string;
@@ -11,7 +11,6 @@ interface RSVPSectionProps {
 export interface RSVPFormData {
   fullName: string;
   attending: 'yes' | 'no' | '';
-  guestCount: number;
   notes: string;
   submittedAt: string;
 }
@@ -20,7 +19,6 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
   const [formData, setFormData] = useState<RSVPFormData>({
     fullName: '',
     attending: 'yes',
-    guestCount: 1,
     notes: '',
     submittedAt: '',
   });
@@ -61,7 +59,7 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
     }
 
     setError('');
-    const finalData = {
+    const finalData: RSVPFormData = {
       ...formData,
       submittedAt: new Date().toISOString(),
     };
@@ -89,7 +87,7 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
   const handleWhatsAppRedirect = () => {
     const isAttending = formData.attending === 'yes';
     const message = isAttending
-      ? `Oii Liz! 💗\nConfirmando minha presença no seu aniversário! 🎉\n\n👤 Nome: ${formData.fullName}\n👥 Pessoas: ${formData.guestCount}\n${formData.notes ? `📝 Obs: ${formData.notes}\n` : ''}\nAté dia 06! ✨💋`
+      ? `Oii Liz! 💗\nConfirmando minha presença no seu aniversário às 12h no Recanto da Lua Cheia! 🎉\n\n👤 Nome: ${formData.fullName}\n${formData.notes ? `📝 Obs: ${formData.notes}\n` : ''}\nAté dia 06! ✨💋`
       : `Oii Liz! 💗\nPassando pra avisar que infelizmente não vou conseguir ir no seu aniversário. 🥺\n\n👤 Nome: ${formData.fullName}\n${formData.notes ? `📝 Obs: ${formData.notes}\n` : ''}\nBeijos no coração! ✨`;
 
     const encoded = encodeURIComponent(message);
@@ -111,11 +109,18 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
             Vai mesmo, né? 💗
           </h2>
           <p className="text-xs text-liz-accent-brown mt-1.5 leading-relaxed">
-            Confirme sua presença para eu conseguir organizar tudo direitinho.
+            Confirme sua presença para eu conseguir organizar nossa mesa e reserva direitinho.
           </p>
 
-          <div className="mt-3 p-3 rounded-2xl bg-liz-pink-50 border border-liz-pink-200 text-xs font-medium text-liz-pink-700">
-            ⚠️ Se não houver confirmação, vou considerar que você não poderá comparecer.
+          <div className="mt-3.5 space-y-1.5">
+            <div className="p-2.5 rounded-xl bg-liz-pink-50 border border-liz-pink-200 text-xs font-semibold text-liz-pink-700 flex items-center justify-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-liz-pink-500 shrink-0" />
+              <span>Convite individual e intransferível 🎀</span>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] font-medium text-amber-900 leading-snug">
+              ⚠️ Se não houver confirmação, vou considerar que você não poderá comparecer.
+            </div>
           </div>
         </div>
 
@@ -184,30 +189,6 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
                 </div>
               </div>
 
-              {/* Quantas pessoas? (Condicional) */}
-              {formData.attending === 'yes' && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                >
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-liz-accent-brown mb-1 flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-liz-pink-600" />
-                    <span>Quantas pessoas? (incluindo você)</span>
-                  </label>
-                  <select
-                    value={formData.guestCount}
-                    onChange={(e) => setFormData({ ...formData, guestCount: parseInt(e.target.value) })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-liz-beige-300 focus:border-liz-pink-500 outline-none text-liz-accent-dark text-sm transition-all shadow-xs"
-                  >
-                    <option value={1}>1 pessoa (só eu 💅🏻)</option>
-                    <option value={2}>2 pessoas (+ 1 acompanhante)</option>
-                    <option value={3}>3 pessoas</option>
-                    <option value={4}>4 pessoas ou mais</option>
-                  </select>
-                </motion.div>
-              )}
-
               {/* Alguma observação? */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-liz-accent-brown mb-1 flex items-center gap-1">
@@ -248,7 +229,7 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
                     Presença confirmada! 💗
                   </h3>
                   <p className="text-sm text-liz-accent-brown font-medium">
-                    Agora é só chegar bonita(o) e aproveitar. ✨
+                    Agora é só chegar pontualmente às 12h e aproveitar! ✨
                   </p>
                 </>
               ) : (
@@ -260,12 +241,12 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
                     Obrigada por avisar! 💗
                   </h3>
                   <p className="text-sm text-liz-accent-brown font-medium">
-                    Você vai fazer falta.
+                    Você vai fazer muita falta.
                   </p>
                 </>
               )}
 
-              {/* Extra WhatsApp Redirect button - Minimalist */}
+              {/* Extra WhatsApp Redirect button */}
               <div className="pt-4 border-t border-liz-beige-200 space-y-2">
                 <button
                   onClick={handleWhatsAppRedirect}
@@ -289,3 +270,4 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
     </section>
   );
 };
+
