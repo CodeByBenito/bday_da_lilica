@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Lock, Check, Copy, Download, Trash2, Search, AlertCircle } from 'lucide-react';
+import { X, Lock, Check, Copy, Download, Trash2, Search, AlertCircle, Cloud, RefreshCw } from 'lucide-react';
 import { RSVPFormData } from './RSVPSection';
+import { subscribeRSVPs, deleteRSVPFromCloud, isFirebaseConfigured, generateDocId } from '../firebase';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -17,11 +18,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'yes' | 'no'>('all');
   const [copied, setCopied] = useState(false);
 
-  // New admin access PIN as requested by user
+  // Admin access PIN
   const ADMIN_PIN = "0609";
 
-  // Load RSVPs from localStorage
-  const loadRSVPs = () => {
+  // Load RSVPs from localStorage fallback
+  const loadLocalRSVPs = () => {
     try {
       const data = JSON.parse(localStorage.getItem('liz_bday_rsvps') || '[]');
       setRsvps(data);
@@ -31,8 +32,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
   };
 
   useEffect(() => {
-    if (isOpen) {
-      loadRSVPs();
+    if (!isOpen) return;
+
+    // Load initial local data
+    loadLocalRSVPs();
+
+    // Subscribe to cloud updates if configured
+    if (isFirebaseConfigured) {
+      const unsubscribe = subscribeRSVPs((cloudList) => {
+        if (cloudList && cloudList.length > 0) {
+          setRsvps(cloudList);
+          // Sync to localStorage
+          localStorage.setItem('liz_bday_rsvps', JSON.stringify(cloudList));
+        }
+      });
+      return () => unsubscribe();
     }
   }, [isOpen]);
 
@@ -42,21 +56,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
       setIsAuthenticated(true);
       setPinError('');
     } else {
-      setPinError('PIN incorreto. Use "0609" ou "liz"');
+      setPinError('Senha incorreta. Tente novamente.');
     }
   };
 
   const handleClearAll = () => {
-    if (window.confirm("Tem certeza que deseja apagar todas as confirmações salvas?")) {
+    if (window.confirm("Tem certeza que deseja apagar todas as confirmações salvas localmente?")) {
       localStorage.removeItem('liz_bday_rsvps');
       setRsvps([]);
     }
   };
 
-  const handleDeleteOne = (indexToDelete: number) => {
-    const updated = rsvps.filter((_, idx) => idx !== indexToDelete);
-    localStorage.setItem('liz_bday_rsvps', JSON.stringify(updated));
-    setRsvps(updated);
+  const handleDeleteOne = async (indexToDelete: number) => {
+    const target = rsvps[indexToDelete];
+    if (!target) return;
+
+    if (window.confirm(`Remover "${target.fullName}" da lista?`)) {
+      // 1. Delete from Firestore if available
+      const docId = target.id || generateDocId(target.fullName);
+      if (docId && isFirebaseConfigured) {
+        await deleteRSVPFromCloud(docId);
+      }
+
+      // 2. Update local state
+      const updated = rsvps.filter((_, idx) => idx !== indexToDelete);
+      localStorage.setItem('liz_bday_rsvps', JSON.stringify(updated));
+      setRsvps(updated);
+    }
   };
 
   // Filtered RSVPs
@@ -131,21 +157,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
                 <Lock className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-serif text-lg font-bold text-liz-accent-dark">
-                  Painel de Confirmações (Administração)
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-serif text-lg font-bold text-liz-accent-dark">
+                    Painel de Confirmações
+                  </h3>
+                  {isFirebaseConfigured ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      <Cloud className="w-2.5 h-2.5" />
+                      <span>Nuvem Ativa</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200" title="Cole as chaves do Firebase no arquivo .env para sincronizar em nuvem">
+                      <span>Modo Local</span>
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-liz-accent-brown/70">
                   Gerenciamento oficial de convidados da Liz
                 </p>
               </div>
             </div>
 
-            <button
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-liz-pink-100 text-liz-accent-dark transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={loadLocalRSVPs}
+                title="Recarregar lista"
+                className="p-2 rounded-full hover:bg-liz-pink-100 text-liz-accent-dark transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+              <button
+                onClick={onClose}
+                className="p-2 rounded-full hover:bg-liz-pink-100 text-liz-accent-dark transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Content area */}
@@ -160,14 +207,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
                   Acesso da Aniversariante
                 </h4>
                 <p className="text-xs text-liz-accent-brown">
-                  Digite o PIN para visualizar quem confirmou (PIN: <code className="bg-liz-pink-100 px-1.5 py-0.5 rounded font-mono font-bold text-liz-pink-700">0609</code>)
+                  Digite a senha de segurança para visualizar a lista de confirmações.
                 </p>
               </div>
 
               <form onSubmit={handleLogin} className="max-w-xs mx-auto space-y-4">
                 <input
                   type="password"
-                  placeholder="PIN de acesso (0609)"
+                  placeholder="••••"
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   className="w-full text-center tracking-widest px-4 py-3 rounded-xl border border-liz-beige-300 focus:border-liz-pink-500 outline-none text-liz-accent-dark font-mono text-lg"

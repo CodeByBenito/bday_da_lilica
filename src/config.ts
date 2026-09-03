@@ -36,8 +36,8 @@ export const PARTY_CONFIG = {
     uberUrl: "https://m.uber.com/ul/?action=setPickup&client_id=uber&pickup=my_location&dropoff[formatted_address]=" + encodeURIComponent("Rua Rio Sergy Mirim, 1, Salvador - BA"),
   },
 
-  // Número para onde a confirmação via WhatsApp será enviada (Opcional - se vazio, abre tela de compartilhamento)
-  whatsappNumber: "5511999999999", // Subtitua pelo número real da Liz com DDD
+  // Número para onde a confirmação via WhatsApp será enviada
+  whatsappNumber: "5571982441574", // Número da Liz com DDD
 
   giftSuggestions: [
     { icon: "👠", title: "Calçados em geral", detail: "Tamanho 37 / 38" },

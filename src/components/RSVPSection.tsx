@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, Send, MessageSquare, User, Sparkles } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, MessageSquare, User, Sparkles, Loader2 } from 'lucide-react';
+import { PARTY_CONFIG } from '../config';
+import { saveRSVPToCloud } from '../firebase';
 
 interface RSVPSectionProps {
   id?: string;
@@ -9,6 +11,7 @@ interface RSVPSectionProps {
 }
 
 export interface RSVPFormData {
+  id?: string;
   fullName: string;
   attending: 'yes' | 'no' | '';
   notes: string;
@@ -24,6 +27,7 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
   });
 
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
   const triggerConfetti = () => {
@@ -47,7 +51,7 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
     fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.fullName.trim()) {
       setError('Por favor, informe seu nome completo 💗');
@@ -59,15 +63,31 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
     }
 
     setError('');
+    setIsSubmitting(true);
+
     const finalData: RSVPFormData = {
       ...formData,
       submittedAt: new Date().toISOString(),
     };
 
-    // Save reliably in LocalStorage for Admin Panel access
+    // 1. Salvar no Firebase Firestore (Nuvem em tempo real)
     try {
-      const existing = JSON.parse(localStorage.getItem('liz_bday_rsvps') || '[]');
-      existing.push(finalData);
+      await saveRSVPToCloud(finalData);
+    } catch (cloudErr) {
+      console.warn("Aviso ao salvar no Firestore:", cloudErr);
+    }
+
+    // 2. Backup imediato em LocalStorage
+    try {
+      const existing: RSVPFormData[] = JSON.parse(localStorage.getItem('liz_bday_rsvps') || '[]');
+      const existingIndex = existing.findIndex(
+        (item) => item.fullName.trim().toLowerCase() === finalData.fullName.trim().toLowerCase()
+      );
+      if (existingIndex >= 0) {
+        existing[existingIndex] = finalData;
+      } else {
+        existing.push(finalData);
+      }
       localStorage.setItem('liz_bday_rsvps', JSON.stringify(existing));
     } catch (err) {
       console.error("Storage error:", err);
@@ -77,6 +97,7 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
       onRSVPSubmit(finalData);
     }
 
+    setIsSubmitting(false);
     setSubmitted(true);
 
     if (formData.attending === 'yes') {
@@ -91,7 +112,8 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
       : `Oii Liz! 💗\nPassando pra avisar que infelizmente não vou conseguir ir no seu aniversário. 🥺\n\n👤 Nome: ${formData.fullName}\n${formData.notes ? `📝 Obs: ${formData.notes}\n` : ''}\nBeijos no coração! ✨`;
 
     const encoded = encodeURIComponent(message);
-    window.open(`https://api.whatsapp.com/send?text=${encoded}`, '_blank');
+    const phone = PARTY_CONFIG.whatsappNumber || "5571982441574";
+    window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encoded}`, '_blank');
   };
 
   return (
@@ -207,9 +229,17 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
               {/* Minimalist Submit Button */}
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl bg-liz-pink-600 hover:bg-liz-pink-700 text-white font-medium text-xs uppercase tracking-widest transition-colors duration-200 transform active:scale-98 flex items-center justify-center gap-2 border border-liz-pink-600"
+                disabled={isSubmitting}
+                className="w-full py-3.5 rounded-xl bg-liz-pink-600 hover:bg-liz-pink-700 disabled:opacity-75 disabled:cursor-not-allowed text-white font-medium text-xs uppercase tracking-widest transition-colors duration-200 transform active:scale-98 flex items-center justify-center gap-2 border border-liz-pink-600"
               >
-                <span>Confirmar presença 💋</span>
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Salvando...</span>
+                  </>
+                ) : (
+                  <span>Confirmar presença 💋</span>
+                )}
               </button>
             </motion.form>
           ) : (
@@ -247,16 +277,22 @@ export const RSVPSection: React.FC<RSVPSectionProps> = ({ id = "rsvp", onRSVPSub
               )}
 
               {/* Extra WhatsApp Redirect button */}
-              <div className="pt-4 border-t border-liz-beige-200 space-y-2">
+              <div className="pt-4 border-t border-liz-beige-200 space-y-2.5">
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] font-medium text-emerald-900 leading-snug">
+                  ✅ Sua resposta já ficou salva na lista oficial! Você também pode mandar uma mensagem no WhatsApp para avisar a Liz.
+                </div>
+
                 <button
+                  type="button"
                   onClick={handleWhatsAppRedirect}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-colors active:scale-98"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-xs active:scale-98"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Enviar aviso no WhatsApp da Liz 💬</span>
+                  <span>Enviar confirmação no WhatsApp (+55 71 98244-1574) 💬</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setSubmitted(false)}
                   className="text-xs text-liz-accent-brown/70 underline hover:text-liz-pink-600 pt-1 block mx-auto font-medium"
                 >
